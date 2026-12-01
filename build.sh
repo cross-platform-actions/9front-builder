@@ -40,7 +40,7 @@ drawterm_dir="$cache/drawterm-$drawterm_commit"
 if [ ! -x "$drawterm_dir/drawterm" ]; then
   rm -rf "$drawterm_dir"
   git init --quiet "$drawterm_dir"
-  git -C "$drawterm_dir" fetch --quiet --depth 1 https://github.com/9front/drawterm.git "$drawterm_commit"
+  git -C "$drawterm_dir" fetch --quiet git://git.9front.org/plan9front/drawterm "$drawterm_commit"
   git -C "$drawterm_dir" checkout --quiet FETCH_HEAD
 
   case "$(uname -s)" in
