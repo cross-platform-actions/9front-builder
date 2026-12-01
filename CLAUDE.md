@@ -19,7 +19,7 @@ over rcpu with drawterm. 9front has no SSH server.
 - [HashiCorp Packer](https://www.packer.io/) >= 1.15.1 (CI uses 1.15.1)
 - [QEMU](https://www.qemu.org/)
 - A C toolchain and `git`; `build.sh` builds a pinned drawterm (Linux also
-  needs `libx11-dev`)
+  needs `libx11-dev` and `libxt-dev`)
 - GNU tar (`gtar` on macOS) and `zstd`, to bundle the image
 
 ### Build an Image

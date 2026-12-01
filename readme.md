@@ -26,7 +26,7 @@ integer derived from the commit date). The following are supported:
 * [Packer](https://www.packer.io) 1.15.1 or later
 * [QEMU](https://qemu.org)
 * A C toolchain and `git`, to build drawterm (on Linux also the X11
-  headers, `libx11-dev`)
+  headers, `libx11-dev` and `libxt-dev`)
 * GNU tar (`gtar` on macOS) and [zstd](https://github.com/facebook/zstd), to
   bundle the resulting image
 

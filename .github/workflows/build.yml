@@ -43,6 +43,7 @@ jobs:
           rsync \
           curl \
           libx11-dev \
+          libxt-dev \
           python3 \
           zstd \
           qemu-system-${{ matrix.architecture.qemu }}
