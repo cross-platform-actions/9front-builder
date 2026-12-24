@@ -36,8 +36,9 @@ over rcpu with drawterm. 9front has no SSH server.
 
 The script fetches the ISO and builds drawterm into `packer_cache/`, then runs
 `packer init .` and `packer build` with layered variable files. Packer writes a
-RAW 256G disk; `build.sh` makes it sparse and bundles it as `disk.img` in
-`output/9front-<version>-<architecture>.tar.zst` (GNU tar `--sparse`, zstd).
+RAW 256G disk; a `shell-local` post-processor runs `bundle.sh`, which archives
+it as `disk.img` in `output/9front-<version>-<architecture>.tar.zst` (GNU tar
+`--sparse`, zstd) and removes the RAW image.
 
 ### Run a Built Image Locally
 
@@ -94,6 +95,7 @@ and manually test the image with `run.sh`, or push to a branch to trigger CI.
 9front-builder/
 ├── main.pkr.hcl                # Main Packer template (variables, source, build)
 ├── build.sh                    # Build entry point
+├── bundle.sh                   # Post-processor: RAW image -> disk.img in a .tar.zst
 ├── run.sh                      # Manual VM runner (for local testing)
 ├── rcpu.sh                     # Host: runs a resources/ rc script in the guest via drawterm
 ├── resources/
@@ -133,7 +135,7 @@ and manually test the image with `run.sh`, or push to a branch to trigger CI.
 - 9front's rc has no `-n` (parse-only) flag; a syntax error is reported only
   when execution reaches the statement
 
-### Shell Scripts (build.sh)
+### Shell Scripts (build.sh, bundle.sh, rcpu.sh)
 
 - Use `#!/usr/bin/env sh` (POSIX sh on the host)
 - Always set `set -eux` at the top

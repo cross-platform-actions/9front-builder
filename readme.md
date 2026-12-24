@@ -58,10 +58,10 @@ used: its own compression has to keep the image writable, so it compresses
 worse than a solid stream does, and a consumer pays that difference on every
 job.
 
-The disk is 256 GB. Its zero ranges are turned into holes before it is
-archived, and the tar records the holes rather than the zeroes, so neither end
-reads or writes the full 256 GB, only the blocks the installation uses. The
-unpacked image is a sparse file that grows as the guest writes to it. The
+The disk is 256 GB. QEMU creates it as a sparse file and the guest only writes
+the blocks the installation uses, so the tar records the rest as holes and
+neither end reads or writes the full 256 GB. The unpacked image is a sparse
+file that grows as the guest writes to it. The
 compression window is kept at zstd's default decompression limit, so no extra
 flags are needed to unpack it:
 

@@ -154,9 +154,6 @@ source "qemu" "qemu" {
   disk_interface = "virtio"
   disk_size      = var.disk_size
 
-  # RAW, because that is what gets distributed (compressed with zstd, see
-  # build.sh). Asking the builder for it directly avoids converting the image
-  # afterwards.
   format = "raw"
 
   headless            = var.headless
@@ -286,5 +283,9 @@ build {
   provisioner "shell-local" {
     environment_vars = local.rcpu_environment
     inline           = ["./rcpu.sh resources/shutdown.sh"]
+  }
+
+  post-processor "shell-local" {
+    inline = ["./bundle.sh output/${local.vm_name}"]
   }
 }
