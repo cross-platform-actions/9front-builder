@@ -119,8 +119,6 @@ variable "display" {
 locals {
   vm_name = "9front-${var.os_version}-${var.architecture.name}.img"
 
-  qmp_args = [for socket in compact([var.qmp_socket]) : ["-qmp", "unix:${socket},server=on,wait=off"]]
-
   rcpu_environment = [
     "DRAWTERM=${var.drawterm}",
     "RCPU_PORT=${var.rcpu_host_port}",
@@ -237,18 +235,21 @@ source "qemu" "qemu" {
   communicator     = "none"
   shutdown_timeout = "5m"
 
-  qemuargs = concat([
-    ["-cpu", var.cpu_type],
-    ["-monitor", "none"],
-    ["-accel", "hvf"],
-    ["-accel", "kvm"],
-    ["-accel", "tcg"],
-    ["-netdev", "user,id=user.0,hostfwd=tcp:127.0.0.1:${var.rcpu_host_port}-:17019,hostfwd=tcp:127.0.0.1:${var.auth_host_port}-:567"],
+  qemuargs = concat(
+    [
+      ["-cpu", var.cpu_type],
+      ["-monitor", "none"],
+      ["-accel", "hvf"],
+      ["-accel", "kvm"],
+      ["-accel", "tcg"],
+      ["-netdev", "user,id=user.0,hostfwd=tcp:127.0.0.1:${var.rcpu_host_port}-:17019,hostfwd=tcp:127.0.0.1:${var.auth_host_port}-:567"],
 
-    # once=d boots from the CD-ROM on the first guest boot only; after the
-    # installer reboots, order=c falls through to the now-bootable HDD.
-    ["-boot", "once=d,order=c,strict=off"],
-  ], local.qmp_args)
+      # once=d boots from the CD-ROM on the first guest boot only; after the
+      # installer reboots, order=c falls through to the now-bootable HDD.
+      ["-boot", "once=d,order=c,strict=off"],
+    ],
+    [for socket in compact([var.qmp_socket]) : ["-qmp", "unix:${socket},server=on,wait=off"]],
+  )
 
   # build.sh has already downloaded, verified, and decompressed the ISO.
   iso_checksum = "none"
