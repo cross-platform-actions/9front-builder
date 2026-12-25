@@ -3,6 +3,9 @@ name: Build VM Disk Image
 env:
   PACKER_VERSION: '1.15.1'
 
+permissions:
+  contents: read
+
 on:
   push:
     branches:
@@ -14,9 +17,25 @@ on:
       - master
 
 jobs:
+  verify-lockfile:
+    name: Verify Lockfile
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - name: Clone Repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify Lockfile
+        uses: github/gh-actions-lock@verify/v0.5.1
+
   build:
     name: ${{ matrix.version }}, ${{ matrix.architecture.name }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
     strategy:
         matrix:
           version:
@@ -30,7 +49,7 @@ jobs:
 
     steps:
       - name: Clone Repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
@@ -53,7 +72,7 @@ jobs:
 
       - name: Install Packer
         run: |
-          curl -o packer.zip -L https://releases.hashicorp.com/packer/${{ env.PACKER_VERSION }}/packer_${{ env.PACKER_VERSION }}_linux_amd64.zip
+          curl --fail --retry 3 -o packer.zip -L https://releases.hashicorp.com/packer/${{ env.PACKER_VERSION }}/packer_${{ env.PACKER_VERSION }}_linux_amd64.zip
           unzip packer.zip
           mv packer /usr/local/bin
 
@@ -104,10 +123,15 @@ jobs:
           github_ref_name: ${{ github.ref_name }}
         run: |
           version="${github_ref_name#v}"
-          sed -n "/^## \[${version}\]/,/^## \[/{/^## \[${version}\]/d;/^## \[/d;p;}" changelog.md \
-            | gh release create \
-              "$github_ref_name" \
-              --title "9front ${version}" \
-              --draft \
-              --notes-file - \
-              output/*.tar.zst
+
+          if gh release view "$github_ref_name" >/dev/null 2>&1; then
+            gh release upload "$github_ref_name" output/*.tar.zst --clobber
+          else
+            sed -n "/^## \[${version}\]/,/^## \[/{/^## \[${version}\]/d;/^## \[/d;p;}" changelog.md \
+              | gh release create \
+                "$github_ref_name" \
+                --title "9front ${version}" \
+                --draft \
+                --notes-file - \
+                output/*.tar.zst
+          fi
