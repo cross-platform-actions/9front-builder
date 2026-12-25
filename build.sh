@@ -40,8 +40,8 @@ drawterm_dir="$cache/drawterm-$drawterm_commit"
 if [ ! -x "$drawterm_dir/drawterm" ]; then
   rm -rf "$drawterm_dir"
   git init --quiet "$drawterm_dir"
-  git -C "$drawterm_dir" fetch --quiet git://git.9front.org/plan9front/drawterm "$drawterm_commit"
-  git -C "$drawterm_dir" checkout --quiet FETCH_HEAD
+  git -C "$drawterm_dir" fetch --quiet git://git.9front.org/plan9front/drawterm front
+  git -C "$drawterm_dir" checkout --quiet "$drawterm_commit"
 
   case "$(uname -s)" in
     Darwin) drawterm_conf=osx-cocoa ;;
