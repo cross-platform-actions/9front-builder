@@ -121,21 +121,6 @@ locals {
 
   qmp_args = [for socket in compact([var.qmp_socket]) : ["-qmp", "unix:${socket},server=on,wait=off"]]
 
-  # auth/changeuser needs the console: keyfs is mounted only in the
-  # namespace cpurc started it from.
-  changeuser_steps = concat([for user in ["glenda", var.secondary_user_username] : [
-    ["auth/changeuser ${user}<enter><wait2s>", "Add ${user} to the auth database"],
-    ["${var.root_password}<wait1s><enter><wait1s>", "changeuser ${user}: password"],
-    ["${var.root_password}<wait1s><enter><wait1s>", "changeuser ${user}: confirm"],
-    ["<enter><wait1s>", "changeuser ${user}: assign new Inferno/POP secret (empty)"],
-    ["<enter><wait1s>", "changeuser ${user}: Expiration date or never (default)"],
-    ["<enter><wait1s>", "changeuser ${user}: Post id"],
-    ["<enter><wait1s>", "changeuser ${user}: User's full name"],
-    ["<enter><wait1s>", "changeuser ${user}: Department #"],
-    ["<enter><wait1s>", "changeuser ${user}: User's email address"],
-    ["<enter><wait3s>", "changeuser ${user}: Sponsor's email address"],
-  ]]...)
-
   rcpu_environment = [
     "DRAWTERM=${var.drawterm}",
     "RCPU_PORT=${var.rcpu_host_port}",
@@ -173,63 +158,79 @@ source "qemu" "qemu" {
   # (`vgasize=text`) so rio never starts, and the interactive `inst/start`
   # installer is walked through over the console. These steps are
   # fqid-specific and need re-validating whenever the release changes.
-  boot_steps = concat([
-    ["<enter><wait5s>", "bootargs"],
-    ["<enter><wait5s>", "user[glenda]"],
-    ["text<enter><wait10s>", "vgasize, Boot in text mode, no rio"],
-    ["inst/start<enter><wait5s>", "Launch the installer"],
+  boot_steps = concat(
+    [
+      ["<enter><wait5s>", "bootargs"],
+      ["<enter><wait5s>", "user[glenda]"],
+      ["text<enter><wait10s>", "vgasize, Boot in text mode, no rio"],
+      ["inst/start<enter><wait5s>", "Launch the installer"],
 
-    ["confignet<enter><wait5s>", "confignet"],
-    ["automatic<enter><wait10s>", "automatic"],
+      ["confignet<enter><wait5s>", "confignet"],
+      ["automatic<enter><wait10s>", "automatic"],
 
-    ["configfs<enter><wait5s>", "Task to do: configfs"],
-    ["<enter><wait5s>", "File system: cwfs64x"],
-    ["<enter><wait5s>", "Task to do: partdisk"],
-    ["sdF0<enter><wait5s>", "The following disk devices were found"],
-    ["mbr<enter><wait5s>", "Install mbr or gpt"],
-    ["w<enter>q<enter><wait5s>", "fdisk"],
-    ["<enter><wait5s>", "Task to do: prepdisk"],
-    ["<enter><wait5s>", "Plan 9 partition to subdivide"],
-    ["w<enter>q<enter><wait5s>", "disk/prep"],
+      ["configfs<enter><wait5s>", "Task to do: configfs"],
+      ["<enter><wait5s>", "File system: cwfs64x"],
+      ["<enter><wait5s>", "Task to do: partdisk"],
+      ["sdF0<enter><wait5s>", "The following disk devices were found"],
+      ["mbr<enter><wait5s>", "Install mbr or gpt"],
+      ["w<enter>q<enter><wait5s>", "fdisk"],
+      ["<enter><wait5s>", "Task to do: prepdisk"],
+      ["<enter><wait5s>", "Plan 9 partition to subdivide"],
+      ["w<enter>q<enter><wait5s>", "disk/prep"],
 
-    ["<enter><wait5s>", "Task to do: mountfs"],
-    ["<enter><wait5s>", "Cwfs cache partition: /dev/sdF0/fscache"],
-    ["<enter><wait5s>", "Cwfs worm partition: /dev/sdF0/fsworm"],
-    ["<enter><wait5s>", "Cwfs other partition: /dev/sdF0/other"],
-    ["<enter><wait10s>", "Ream the filesystem: yes"],
+      ["<enter><wait5s>", "Task to do: mountfs"],
+      ["<enter><wait5s>", "Cwfs cache partition: /dev/sdF0/fscache"],
+      ["<enter><wait5s>", "Cwfs worm partition: /dev/sdF0/fsworm"],
+      ["<enter><wait5s>", "Cwfs other partition: /dev/sdF0/other"],
+      ["<enter><wait10s>", "Ream the filesystem: yes"],
 
-    ["mountdist<enter><wait5s>", "Task to do: mountdist"],
-    ["<enter><wait5s>", "Distribution disk: /"],
-    ["<enter><wait5s>", "Location of archives: /"],
+      ["mountdist<enter><wait5s>", "Task to do: mountdist"],
+      ["<enter><wait5s>", "Distribution disk: /"],
+      ["<enter><wait5s>", "Location of archives: /"],
 
-    ["copydist<enter><wait10m>", "Task to do: copydist"],
+      ["copydist<enter><wait10m>", "Task to do: copydist"],
 
-    ["ndbsetup<enter><wait5s>", "Task to do: ndbsetup"],
-    ["${var.hostname}<enter><wait5s>", "sysname"],
+      ["ndbsetup<enter><wait5s>", "Task to do: ndbsetup"],
+      ["${var.hostname}<enter><wait5s>", "sysname"],
 
-    ["tzsetup<enter><wait5s>", "Task to do: tzsetup"],
-    ["GMT<enter><wait5s>", "Time Zone"],
+      ["tzsetup<enter><wait5s>", "Task to do: tzsetup"],
+      ["GMT<enter><wait5s>", "Time Zone"],
 
-    ["bootsetup<enter><wait5s>", "Task to do: bootsetup"],
-    ["<enter><wait5s>", "Plan 9 FAT partition: /dev/sdF0/9fat"],
-    ["yes<enter><wait5s>", "Install the Plan 9 master boot record"],
-    ["yes<enter><wait5s>", "Mark the Plan 9 partition active"],
+      ["bootsetup<enter><wait5s>", "Task to do: bootsetup"],
+      ["<enter><wait5s>", "Plan 9 FAT partition: /dev/sdF0/9fat"],
+      ["yes<enter><wait5s>", "Install the Plan 9 master boot record"],
+      ["yes<enter><wait5s>", "Mark the Plan 9 partition active"],
 
-    # A leading `!` at an installer prompt runs the rest as an rc command.
-    ["!hget http://{{ .HTTPIP }}:{{ .HTTPPort }}/resources/install.sh >/tmp/install.sh && rc /tmp/install.sh ${var.hostname} ${var.authdom}<enter><wait10s>", "Configure the installed system as a cpu+auth server"],
+      # A leading `!` at an installer prompt runs the rest as an rc command.
+      ["!hget http://{{ .HTTPIP }}:{{ .HTTPPort }}/resources/install.sh >/tmp/install.sh && rc /tmp/install.sh ${var.hostname} ${var.authdom}<enter><wait10s>", "Configure the installed system as a cpu+auth server"],
 
-    ["finish<enter><wait1m>", "Task to do: finish (reboots into the installed system)"],
+      ["finish<enter><wait1m>", "Task to do: finish (reboots into the installed system)"],
 
-    # With service=cpu and an empty nvram, factotum asks for the
-    # hostowner key at boot and writes it to nvram.
-    ["glenda<enter><wait2s>", "authid"],
-    ["${var.authdom}<enter><wait2s>", "authdom"],
-    ["<enter><wait2s>", "secstore key (empty = none)"],
-    ["${var.root_password}<wait1s><enter><wait3s>", "password"],
-    ["${var.root_password}<wait1s><enter><wait3s>", "confirm password"],
-    ["<enter><wait1m>", "enable legacy p9sk1: no; cpurc starts keyfs and the listeners"],
+      # With service=cpu and an empty nvram, factotum asks for the
+      # hostowner key at boot and writes it to nvram.
+      ["glenda<enter><wait2s>", "authid"],
+      ["${var.authdom}<enter><wait2s>", "authdom"],
+      ["<enter><wait2s>", "secstore key (empty = none)"],
+      ["${var.root_password}<wait1s><enter><wait3s>", "password"],
+      ["${var.root_password}<wait1s><enter><wait3s>", "confirm password"],
+      ["<enter><wait1m>", "enable legacy p9sk1: no; cpurc starts keyfs and the listeners"],
+    ],
 
-  ], local.changeuser_steps)
+    # auth/changeuser needs the console: keyfs is mounted only in the
+    # namespace cpurc started it from.
+    [for user in ["glenda", var.secondary_user_username] : [
+      ["auth/changeuser ${user}<enter><wait2s>", "Add ${user} to the auth database"],
+      ["${var.root_password}<wait1s><enter><wait1s>", "changeuser ${user}: password"],
+      ["${var.root_password}<wait1s><enter><wait1s>", "changeuser ${user}: confirm"],
+      ["<enter><wait1s>", "changeuser ${user}: assign new Inferno/POP secret (empty)"],
+      ["<enter><wait1s>", "changeuser ${user}: Expiration date or never (default)"],
+      ["<enter><wait1s>", "changeuser ${user}: Post id"],
+      ["<enter><wait1s>", "changeuser ${user}: User's full name"],
+      ["<enter><wait1s>", "changeuser ${user}: Department #"],
+      ["<enter><wait1s>", "changeuser ${user}: User's email address"],
+      ["<enter><wait3s>", "changeuser ${user}: Sponsor's email address"],
+    ]]...
+  )
 
   # 9front has no SSH server. Provisioning runs over rcpu with drawterm
   # through the shell-local provisioners below.

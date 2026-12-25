@@ -194,9 +194,10 @@ this, the builder:
    `boot_steps` answer these. `cpurc` then sees `auth` equal to the sysname,
    starts `auth/keyfs` and listens on tcp567 (authsrv) and tcp17019 (rcpu)
 6. `auth/changeuser` adds `glenda` and the secondary user to the auth
-   database (`local.changeuser_steps`). This has to happen on the console:
-   keyfs is mounted at `/mnt/keys` only in the namespace `cpurc` started it
-   from and posts nothing to `/srv`, so rcpu sessions cannot reach it
+   database (the `for` expression at the end of `boot_steps`). This has to
+   happen on the console: keyfs is mounted at `/mnt/keys` only in the
+   namespace `cpurc` started it from and posts nothing to `/srv`, so rcpu
+   sessions cannot reach it
 
 The `boot_steps` sequence is fqid-specific — any change in the 9front
 installer layout requires re-validation.
