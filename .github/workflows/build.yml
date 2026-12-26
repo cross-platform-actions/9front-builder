@@ -86,35 +86,58 @@ jobs:
       # - name: Setup tmate session
       #   uses: mxschmitt/action-tmate@v3
 
-      # Disabled until cross-platform-actions/action has a 9front branch: GitHub
-      # resolves every action at job setup, so the missing ref fails the whole job.
-      # - name: Start Local HTTP Server
-      #   run: python3 -m http.server 8080 --directory output &
+      - name: Start Local HTTP Server
+        run: python3 -m http.server 8080 --directory output &
 
-      # - name: Create File
-      #   run: echo 'host to guest' > host_to_guest.txt
+      # The resources release the action pins has no drawterm yet, so serve
+      # that release with the drawterm build.sh built added to its bundle.
+      - name: Serve Resources With drawterm
+        env:
+          RESOURCES_VERSION: v2.1.0
+        run: |
+          release_url="https://github.com/cross-platform-actions/resources/releases/download/$RESOURCES_VERSION"
+          release_dir="resource_server/cross-platform-actions/resources/releases/download/$RESOURCES_VERSION"
+          mkdir -p "$release_dir"
+          for file in resources-linux.tar qemu-system-${{ matrix.architecture.qemu_executable }}-linux.tar; do
+            curl --fail --retry 3 -L -o "$release_dir/$file" "$release_url/$file"
+          done
+          cp packer_cache/drawterm-*/drawterm resource_server/
+          tar -C resource_server -rf "$release_dir/resources-linux.tar" ./drawterm
+          tar -tf "$release_dir/resources-linux.tar"
+          python3 -m http.server 8081 --directory resource_server &
 
-      # - name: Test Image
-      #   uses: cross-platform-actions/action@9front
-      #   with:
-      #     operating_system: 9front
-      #     architecture: ${{ matrix.architecture.name }}
-      #     version: '${{ matrix.version }}'
-      #     image_url: http://localhost:8080/9front-${{ matrix.version }}-${{ matrix.architecture.name }}.tar.zst
-      #     shutdown_vm: false
-      #     shell: rc
-      #     run: |
-      #       flag x +
-      #       echo uname: `{uname -a}
-      #       echo pwd: `{pwd}
-      #       echo user: $user
-      #       echo sysname: $sysname
-      #       ls -l
-      #       cat host_to_guest.txt | grep 'host to guest'
-      #       echo 'guest to host' > guest_to_host.txt
+      - name: Create File
+        run: echo 'host to guest' > host_to_guest.txt
 
-      # - name: Verify File Synchronization
-      #   run: cat guest_to_host.txt | grep -q 'guest to host'
+      - name: Test Image
+        uses: cross-platform-actions/action@9front
+        env:
+          CPA_RESOURCE_URL: http://localhost:8081
+        with:
+          operating_system: 9front
+          architecture: ${{ matrix.architecture.name }}
+          version: '${{ matrix.version }}'
+          image_url: http://localhost:8080/9front-${{ matrix.version }}-${{ matrix.architecture.name }}.tar.zst
+          shutdown_vm: false
+          shell: rc
+          run: |
+            flag x +
+            echo uname: `{ape/uname -a}
+            echo osversion: `{cat /dev/osversion}
+            echo cputype: $cputype
+            echo pwd: `{pwd}
+            echo user: $user
+            echo sysname: $sysname
+            ls -l
+            if(! ~ $cputype '${{ matrix.architecture.uname }}') exit 'wrong cputype'
+            if(! ~ `{pwd} $GITHUB_WORKSPACE) exit 'wrong working directory'
+            if(! ~ $user runner) exit 'wrong user'
+            if(! ~ $sysname runnervmg1sw1) exit 'wrong sysname'
+            grep -s 'host to guest' host_to_guest.txt
+            echo 'guest to host' > guest_to_host.txt
+
+      - name: Verify File Synchronization
+        run: cat guest_to_host.txt | grep -q 'guest to host'
 
       - name: Create Release
         if: github.ref_type == 'tag'

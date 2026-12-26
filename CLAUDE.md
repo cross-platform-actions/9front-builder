@@ -73,11 +73,12 @@ packer fmt var_files/
 There is **no unit test framework**. Testing is done entirely via CI:
 
 1. The built `.tar.zst` image is served over HTTP
-2. `cross-platform-actions/action@9front` boots the VM
-3. rc assertions verify: `uname` output, `sysname`, working directory, file sync
-
-These steps are commented out until the action has a `9front` branch: GitHub
-resolves every action at job setup, so the missing ref fails the whole job.
+2. The resources release the action pins, with the drawterm `build.sh` built
+   added to `resources-linux.tar`, is served over HTTP (`CPA_RESOURCE_URL`)
+   until a resources release ships drawterm
+3. `cross-platform-actions/action@9front` boots the VM
+4. rc assertions verify: `$cputype`, `$user`, `$sysname`, working directory,
+   file sharing
 
 There is no way to run a single test locally. To verify changes, either build
 and manually test the image with `run.sh`, or push to a branch to trigger CI.
@@ -91,7 +92,8 @@ and manually test the image with `run.sh`, or push to a branch to trigger CI.
   the first matrix job to finish creates the draft, the others upload to it
 - **Lockfile:** `.github/workflows/actions.lock` pins every action;
   the `verify-lockfile` job checks it. Run `gh actions-lock` after changing any
-  `uses:` (including re-enabling the image test)
+  `uses:`, and `gh actions-lock --relock` to pick up new commits on the
+  action's `9front` branch
 
 ## Project Structure
 
