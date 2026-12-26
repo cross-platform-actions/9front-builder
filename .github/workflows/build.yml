@@ -89,8 +89,6 @@ jobs:
       - name: Start Local HTTP Server
         run: python3 -m http.server 8080 --directory output &
 
-      # The resources release the action pins has no drawterm yet, so serve
-      # that release with the drawterm build.sh built added to its bundle.
       - name: Serve Resources With drawterm
         env:
           RESOURCES_VERSION: v2.1.0
