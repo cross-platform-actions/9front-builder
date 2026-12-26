@@ -15,7 +15,7 @@ dependencies:
         repo_id: 197814629
     'cross-platform-actions/action@9front':
         ref: '9front'
-        commit: 'sha1-910aa865fb03e68a334bf1042c0309a9c81f4f5c'
+        commit: 'sha1-9c13e2d16c756b818a955963966565ddf5e367c5'
         owner_id: 81875667
         repo_id: 358691884
     'github/gh-actions-lock@verify/v0.5.1':
