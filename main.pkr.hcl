@@ -123,7 +123,6 @@ locals {
     "DRAWTERM=${var.drawterm}",
     "RCPU_PORT=${var.rcpu_host_port}",
     "AUTH_PORT=${var.auth_host_port}",
-    "RCPU_USER=glenda",
     "PASS=${var.root_password}",
   ]
 }
@@ -273,17 +272,22 @@ build {
   sources = ["qemu.qemu"]
 
   provisioner "shell-local" {
-    environment_vars = local.rcpu_environment
+    environment_vars = concat(local.rcpu_environment, ["RCPU_USER=glenda"])
     inline           = ["./rcpu.sh resources/provision.sh ${var.secondary_user_username}"]
   }
 
   provisioner "shell-local" {
-    environment_vars = local.rcpu_environment
+    environment_vars = concat(local.rcpu_environment, ["RCPU_USER=${var.secondary_user_username}"])
+    inline           = ["./rcpu.sh resources/home.sh"]
+  }
+
+  provisioner "shell-local" {
+    environment_vars = concat(local.rcpu_environment, ["RCPU_USER=glenda"])
     inline           = ["./rcpu.sh resources/custom.sh ${var.secondary_user_username}"]
   }
 
   provisioner "shell-local" {
-    environment_vars = local.rcpu_environment
+    environment_vars = concat(local.rcpu_environment, ["RCPU_USER=glenda"])
     inline           = ["./rcpu.sh resources/shutdown.sh"]
   }
 

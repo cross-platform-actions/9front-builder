@@ -107,6 +107,7 @@ and manually test the image with `run.sh`, or push to a branch to trigger CI.
 ├── resources/
 │   ├── install.sh              # Run by the installer: plan9.ini and ndb for cpu+auth server
 │   ├── provision.sh            # Main provisioner (rc script: secondary user on cwfs)
+│   ├── home.sh                 # Sets up the secondary user's home (newuser), as that user
 │   ├── custom.sh               # Empty placeholder for custom provisioning
 │   └── shutdown.sh             # Halts the guest (fshalt -h powers off)
 ├── var_files/
@@ -217,12 +218,21 @@ and `shell-local` provisioners that call `rcpu.sh <script> [args]`. It runs
 drawterm headless (`-G`) against the forwarded rcpu and auth ports
 (`rcpu_host_port`, `auth_host_port`); drawterm exports the host root at
 `/mnt/term`, so guest scripts are read in place, and it exits with the
-remote `$status`.
+remote `$status`. Each provisioner sets `RCPU_USER`; all but `home.sh` run as
+`glenda`.
 
 1. `provision.sh` — creates the secondary user on cwfs (`newuser`, which
-   also creates `/usr/<user>`)
-2. `custom.sh` — empty placeholder for downstream customization
-3. `shutdown.sh` — `fshalt -h`; Packer then waits for QEMU to exit
+   also creates an empty `/usr/<user>`)
+2. `home.sh` — runs as the secondary user: `/sys/lib/newuser` creates
+   `bin`, `lib/profile` and `tmp`. `/lib/namespace` binds `$home/tmp` over
+   `/tmp` in every session, so without it `/tmp` is read-only and rc
+   here-documents fail. rcpu sessions run `lib/profile`, whose cpu case
+   starts rio; the script makes that conditional on `/dev/draw`, so headless
+   drawterm sessions (`-G`) don't print rio's display error. `newuser`
+   reports that it can't create the mailbox and cron directory; those need
+   the hostowner and aren't set up
+3. `custom.sh` — empty placeholder for downstream customization
+4. `shutdown.sh` — `fshalt -h`; Packer then waits for QEMU to exit
 
 ### Authentication
 

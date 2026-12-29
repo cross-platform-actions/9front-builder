@@ -8,7 +8,9 @@ auth server on tcp port 567. 9front has no SSH server; connect with
 [drawterm](http://drawterm.9front.org) instead.
 
 Except for the hostowner (`glenda`), there's one additional user, `runner`,
-which is the user that will run commands inside the GitHub action.
+which is the user that will run commands inside the GitHub action. Its home,
+`/usr/runner`, is set up with `/sys/lib/newuser`, so `/tmp` is bound to
+`/usr/runner/tmp` in every session.
 
 ## Architectures and Versions
 
