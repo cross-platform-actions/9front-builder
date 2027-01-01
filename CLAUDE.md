@@ -78,7 +78,8 @@ There is **no unit test framework**. Testing is done entirely via CI:
    until a resources release ships drawterm
 3. `cross-platform-actions/action@9front` boots the VM
 4. rc assertions verify: `$cputype`, `$user`, `$sysname`, working directory,
-   file sharing
+   file sharing, a writable `/tmp`, a here-document, and `hget` against the
+   runner's HTTP server (`10.0.2.2:8080` from the guest)
 
 There is no way to run a single test locally. To verify changes, either build
 and manually test the image with `run.sh`, or push to a branch to trigger CI.

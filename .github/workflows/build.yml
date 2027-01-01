@@ -133,6 +133,13 @@ jobs:
             if(! ~ $sysname runnervmg1sw1) exit 'wrong sysname'
             grep -s 'host to guest' host_to_guest.txt
             echo 'guest to host' > guest_to_host.txt
+            echo temporary > /tmp/temporary.txt
+            grep -s temporary /tmp/temporary.txt
+            cat <<EOF > /tmp/heredoc.txt
+            here-document
+            EOF
+            grep -s here-document /tmp/heredoc.txt
+            hget http://10.0.2.2:8080/ | grep -s '9front-${{ matrix.version }}-${{ matrix.architecture.name }}.tar.zst'
 
       - name: Verify File Synchronization
         run: cat guest_to_host.txt | grep -q 'guest to host'
